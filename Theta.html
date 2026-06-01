@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quadrant Logic & Reference Angle Analyzer</title>
+    <style>
+        :root {
+            --bg-main: #0b0f19;
+            --bg-card: #131a2c;
+            --border-glow: #1e293b;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --color-theta: #38bdf8;
+            --color-ref: #f43f5e;
+            --color-grid: #1e293b;
+            --color-axis: #475569;
+            --color-code: #34d399;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem 1rem;
+        }
+
+        .wrapper {
+            width: 100%;
+            max-width: 1100px;
+        }
+
+        header {
+            margin-bottom: 2rem;
+            text-align: left;
+            border-left: 4px solid var(--color-theta);
+            padding-left: 1rem;
+        }
+
+        header h1 {
+            font-size: 2rem;
+            font-weight: 800;
+            letter-spacing: -0.025em;
+            color: var(--text-primary);
+        }
+
+        header p {
+            color: var(--text-secondary);
+            font-size: 1rem;
+            margin-top: 0.25rem;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2rem;
+        }
+
+        @media (min-width: 850px) {
+            .dashboard {
+                grid-template-columns: 450px 1fr;
+            }
+        }
+
+        .panel {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-glow);
+            border-radius: 16px;
+            padding: 1.75rem;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.5);
+        }
+
+        .visualizer-container {
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        canvas {
+            background-color: #070a12;
+            border-radius: 12px;
+            border: 1px solid #1e293b;
+            width: 100%;
+            max-width: 400px;
+            aspect-ratio: 1 / 1;
+        }
+
+        .control-group {
+            margin-bottom: 1.75rem;
+        }
+
+        .control-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-secondary);
+            font-weight: 700;
+            margin-bottom: 0.75rem;
+            display: block;
+        }
+
+        .slider-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        input[type="range"] {
+            flex: 1;
+            height: 6px;
+            -webkit-appearance: none;
+            background: #1e293b;
+            border-radius: 8px;
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--color-theta);
+            cursor: pointer;
+            transition: transform 0.1s ease;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        .num-box {
+            width: 75px;
+            background-color: #070a12;
+            border: 1px solid var(--border-glow);
+            color: var(--text-primary);
+            font-size: 1.1rem;
+            font-weight: 700;
+            padding: 0.5rem;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .telemetry-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .tile {
+            background-color: #070a12;
+            border: 1px solid var(--border-glow);
+            border-radius: 10px;
+            padding: 1rem;
+        }
+
+        .tile-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+
+        .tile-value {
+            font-size: 1.5rem;
+            font-weight: 800;
+            margin-top: 0.25rem;
+        }
+
+        .tile-value.theta { color: var(--color-theta); }
+        .tile-value.ref { color: var(--color-ref); }
+
+        .code-container {
+            background-color: #05070b;
+            border: 1px solid #1e293b;
+            border-radius: 10px;
+            padding: 1rem;
+            font-family: 'Fira Code', 'Courier New', Courier, monospace;
+            font-size: 0.85rem;
+            line-height: 1.5;
+            color: var(--color-code);
+            overflow-x: auto;
+            position: relative;
+        }
+
+        .code-header {
+            font-size: 0.65rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            margin-bottom: 0.5rem;
+            font-family: sans-serif;
+            letter-spacing: 0.05em;
+        }
+
+        .legend {
+            display: flex;
+            gap: 1.5rem;
+            margin-top: 1rem;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="wrapper">
+        <header>
+            <h1>Quadrant Logic Verification Engine</h1>
+            <p>Science Fair Interactive Presentation • Reference Angle Explorer</p>
+        </header>
+
+        <div class="dashboard">
+            <div class="panel visualizer-container">
+                <canvas id="graphPlane" width="500" height="500"></canvas>
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="dot" style="background-color: var(--color-theta);"></div>
+                        <span style="color: var(--color-theta);">Standard Angle (&theta;)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="dot" style="background-color: var(--color-ref);"></div>
+                        <span style="color: var(--color-ref);">Reference Angle (&theta;<sub>r</sub>)</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="control-group">
+                    <label class="control-label" for="angleSlider">Interactive Input Angle</label>
+                    <div class="slider-wrapper">
+                        <input type="range" id="angleSlider" min="0" max="360" value="225">
+                        <input type="number" id="angleNum" min="0" max="360" value="225" class="num-box">
+                    </div>
+                </div>
+
+                <div class="telemetry-grid">
+                    <div class="tile">
+                        <div class="tile-label">Calculated Location</div>
+                        <div class="tile-value" id="valQuad" style="color: #e2e8f0;">Quadrant III</div>
+                    </div>
+                    <div class="tile">
+                        <div class="tile-label">Target Angle (&theta;)</div>
+                        <div class="tile-value theta" id="valTheta">225°</div>
+                    </div>
+                    <div class="tile">
+                        <div class="tile-label">Reduction Formula</div>
+                        <div class="tile-value" id="valFormula" style="color: #a855f7;">&theta; - 180°</div>
+                    </div>
+                    <div class="tile">
+                        <div class="tile-label">Reference Angle (&theta;<sub>r</sub>)</div>
+                        <div class="tile-value ref" id="valRef">45°</div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="code-header">C++ Code Execution State</div>
+                    <div class="code-container">
+                        <pre id="cppCode">// Engine Loading...</pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('graphPlane');
+        const ctx = canvas.getContext('2d');
+        const slider = document.getElementById('angleSlider');
+        const numBox = document.getElementById('angleNum');
+
+        
+        const valQuad = document.getElementById('valQuad');
+        const valTheta = document.getElementById('valTheta');
+        const valFormula = document.getElementById('valFormula');
+        const valRef = document.getElementById('valRef');
+        const cppCode = document.getElementById('cppCode');
+
+        const cx = canvas.width / 2;
+        const cy = canvas.height / 2;
+        const radius = 180;
+
+        
+        function drawMathArc(startDegree, endDegree, arcRadius, color, thickness) {
+            ctx.beginPath();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = thickness;
+            ctx.lineCap = "round";
+
+            let step = startDegree;
+            let isFirst = true;
+
+     
+            if (startDegree <= endDegree) {
+                for (let a = startDegree; a <= endDegree; a += 0.5) {
+                    let rad = (a * Math.PI) / 180;
+                    let x = cx + arcRadius * Math.cos(rad);
+                    let y = cy - arcRadius * Math.sin(rad); // Invert y for math space
+                    if (isFirst) { ctx.moveTo(x, y); isFirst = false; }
+                    else ctx.lineTo(x, y);
+                }
+            } else {
+                for (let a = startDegree; a >= endDegree; a -= 0.5) {
+                    let rad = (a * Math.PI) / 180;
+                    let x = cx + arcRadius * Math.cos(rad);
+                    let y = cy - arcRadius * Math.sin(rad);
+                    if (isFirst) { ctx.moveTo(x, y); isFirst = false; }
+                    else ctx.lineTo(x, y);
+                }
+            }
+            ctx.stroke();
+        }
+
+        function renderPipeline(angle) {
+            let quadrant = "I";
+            let refAngle = angle;
+            let formula = "θ";
+            let codeSnippet = "";
+
+            
+            if (angle >= 0 && angle <= 90) {
+                quadrant = "Quadrant I";
+                refAngle = angle;
+                formula = "θ";
+                codeSnippet = `if (angle >= 0 && angle <= 90) {\n    quadrant = "I";\n    refAngle = angle; // ${refAngle}°\n}`;
+            } else if (angle > 90 && angle <= 180) {
+                quadrant = "Quadrant II";
+                refAngle = 180 - angle;
+                formula = "180° - θ";
+                codeSnippet = `else if (angle <= 180) {\n    quadrant = "II";\n    refAngle = 180 - angle; // ${refAngle}°\n}`;
+            } else if (angle > 180 && angle <= 270) {
+                quadrant = "Quadrant III";
+                refAngle = angle - 180;
+                formula = "θ - 180°";
+                codeSnippet = `else if (angle <= 270) {\n    quadrant = "III";\n    refAngle = angle - 180; // ${refAngle}°\n}`;
+            } else if (angle > 270 && angle <= 360) {
+                quadrant = "Quadrant IV";
+                refAngle = 360 - angle;
+                formula = "360° - θ";
+                codeSnippet = `else if (angle <= 360) {\n    quadrant = "IV";\n    refAngle = 360 - angle; // ${refAngle}°\n}`;
+            }
+
+            
+            valQuad.innerText = quadrant;
+            valTheta.innerText = `${angle}°`;
+            valFormula.innerHTML = formula;
+            valRef.innerText = `${refAngle}°`;
+            cppCode.innerText = codeSnippet;
+
+           
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            
+            ctx.strokeStyle = '#111827';
+            ctx.lineWidth = 1;
+            for(let i=50; i<canvas.width; i+=50) {
+                ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, canvas.height); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(canvas.width, i); ctx.stroke();
+            }
+
+            
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(canvas.width, cy); ctx.stroke(); // X
+            ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, canvas.height); ctx.stroke(); // Y
+
+
+            ctx.fillStyle = '#64748b';
+            ctx.font = 'bold 12px sans-serif';
+            ctx.fillText('+X', canvas.width - 25, cy + 18);
+            ctx.fillText('-X', 10, cy + 18);
+            ctx.fillText('+Y', cx + 12, 20);
+            ctx.fillText('-Y', cx + 12, canvas.height - 10);
+
+            
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius, 0, 2 * Math.PI);
+            ctx.stroke();
+            ctx.setLineDash([]); 
+
+            drawMathArc(0, angle, 45, '#38bdf8', 3);
+
+            
+            if (angle >= 0 && angle <= 90) {
+                drawMathArc(0, angle, 60, '#f43f5e', 4);
+            } else if (angle > 90 && angle <= 180) {
+                drawMathArc(180, angle, 60, '#f43f5e', 4);
+            } else if (angle > 180 && angle <= 270) {
+                
+                drawMathArc(180, angle, 60, '#f43f5e', 4);
+            } else if (angle > 270 && angle <= 360) {
+                drawMathArc(360, angle, 60, '#f43f5e', 4);
+            }
+
+           
+            const radAngle = (angle * Math.PI) / 180;
+            const targetX = cx + radius * Math.cos(radAngle);
+            const targetY = cy - radius * Math.sin(radAngle);
+
+            ctx.strokeStyle = '#f8fafc';
+            ctx.lineWidth = 4;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(targetX, targetY);
+            ctx.stroke();
+
+            ctx.fillStyle = '#38bdf8';
+            ctx.beginPath();
+            ctx.arc(targetX, targetY, 7, 0, 2 * Math.PI);
+            ctx.fill();
+        }
+
+        
+        slider.addEventListener('input', (e) => {
+            const v = parseInt(e.target.value);
+            numBox.value = v;
+            renderPipeline(v);
+        });
+
+        numBox.addEventListener('input', (e) => {
+            let v = parseInt(e.target.value) || 0;
+            if (v < 0) v = 0;
+            if (v > 360) v = 360;
+            slider.value = v;
+            renderPipeline(v);
+        });
+
+       
+        renderPipeline(225);
+    </script>
+</body>
+</html>
